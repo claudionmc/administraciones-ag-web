@@ -51,12 +51,6 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
           <p className="mt-5 text-sm leading-relaxed text-text-muted">
             Interés simple ACT/365, sin capitalización automática. Se cuentan los días completos transcurridos desde el inicio de intereses hasta la fecha indicada; en la fecha de inicio corresponden cero días. Se redondea al peso por aporte sobre el acumulado, sin sumar redondeos diarios.
           </p>
-          <p className="mt-3 text-sm leading-relaxed text-text-muted">
-            {balance.desde_apertura
-              ? "El cálculo conserva el saldo histórico confirmado y añade los aportes posteriores y sus intereses. El detalle muestra los intereses del documento más los generados después del cierre, cuando existe ese desglose."
-              : "El cálculo utiliza los aportes registrados y sus tasas anuales."}
-            {" "}El saldo estimado no acredita un monto disponible para retiro. No incorpora pagos, retiros, impuestos, cargos ni cambios de tasa posteriores que no estén registrados y conciliados.
-          </p>
           <div className="mt-8 overflow-x-auto border border-border bg-white p-1" tabIndex={0} role="region" aria-label="Aportes e intereses: tabla desplazable">
             <table className="w-full min-w-[700px] text-left text-sm">
               <caption className="p-5 text-left font-medium text-primary">Detalle de aportes e intereses acumulados</caption>

@@ -30,6 +30,14 @@ export type InterestBreakdown = {
   intereses_netos: Amount;
 };
 type Profile = { nombres: string | null; apellidos: string | null; rut: string | null };
+const reportGlossary = [
+  ["Capital vigente", "Monto que sigue invertido a la fecha del reporte."],
+  ["Inversión inicial", "Monto con el que comenzó una inversión."],
+  ["Tasa anual", "Porcentaje anual que se usa para calcular los intereses."],
+  ["Timecount (conteo de días)", "Días transcurridos que se usan para calcular los intereses."],
+  ["Capitalización", "Sumar los intereses al capital para que también generen intereses."],
+];
+
 const money = (value: Amount) => value === null ? "Información pendiente" :
   new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 2 }).format(Number(value));
 const date = (value: string) => new Intl.DateTimeFormat("es-CL", {
@@ -83,19 +91,9 @@ export function ClientDashboard({ profile, opening, lots, breakdown, unavailable
     </section>
     {daily}
     {closings}
-    {opening || unavailable ? <section className="bg-surface-muted py-10 sm:py-14" aria-labelledby="summary-title">
+    {opening || unavailable ? <div className="bg-surface-muted py-10 sm:py-14">
       <Container>
-        <h2 id="summary-title" className="text-2xl font-medium text-primary">Registro histórico confirmado</h2>
-        {!opening && <p role="status" className="mt-6 border border-border bg-white p-6 leading-relaxed text-text-muted">
-          {unavailable ? "No fue posible consultar sus saldos. Intente nuevamente más tarde." : "Aún no hay un saldo confirmado disponible para su cuenta. Sus cifras se mostrarán una vez finalizada la revisión."}
-        </p>}
-        <dl className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Capital vigente" value={opening?.capital_vigente ?? null} description="Capital registrado al corte. Puede incluir intereses previamente capitalizados." />
-          <Metric label="Total ganados" value={opening?.intereses_ganados_totales ?? null} description="Total histórico de intereses ganados al corte confirmado." />
-          <Metric label="Neto" value={opening?.intereses_pendientes ?? null} description="Intereses no capitalizados que forman parte del saldo al corte." />
-          <Metric label="Capital más intereses netos" value={opening?.saldo_neto_apertura ?? null} description="Saldo confirmado, incluidos los ajustes históricos conciliados." />
-        </dl>
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        {opening && <div className="mb-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <section className="border border-border bg-white p-6 sm:p-8" aria-labelledby="interest-title">
             <h2 id="interest-title" className="text-xl font-medium text-primary">Desglose de intereses</h2>
             {breakdownUnavailable && <p role="status" className="mt-4 text-sm text-text-muted">No fue posible consultar el desglose. Intente nuevamente más tarde.</p>}
@@ -109,13 +107,27 @@ export function ClientDashboard({ profile, opening, lots, breakdown, unavailable
             </dl>
           </section>
           <aside className="border border-border bg-white p-6 sm:p-8" aria-labelledby="report-title">
-            <p className="eyebrow text-primary-action">Acerca de su reporte</p>
-            <h2 id="report-title" className="mt-4 text-xl font-medium text-primary">Una fecha, una visión clara</h2>
-            <p className="mt-5 text-sm leading-relaxed text-text-muted">Este resumen corresponde al último corte histórico confirmado disponible. No representa un saldo actualizado a hoy ni incorpora movimientos posteriores al corte.</p>
-            <p className="mt-4 text-sm leading-relaxed text-text-muted">Los campos sin antecedentes verificados indican “Información pendiente”. Un importe de cero se muestra únicamente cuando está registrado.</p>
-            <p className="mt-4 text-sm leading-relaxed text-text-muted">Los netos de impuestos y capitalización corresponden al total ganado menos ambos conceptos, antes de descontar pagos. Los capitalizados ya forman parte del capital vigente.</p>
+            <h2 id="report-title" className="text-xl font-medium text-primary">Acerca de su reporte</h2>
+            <dl className="mt-5 space-y-3 text-sm">
+              {reportGlossary.map(([term, definition]) => <div key={term}>
+                <dt className="font-medium text-primary">{term}</dt>
+                <dd className="mt-1 leading-relaxed text-text-muted">{definition}</dd>
+              </div>)}
+            </dl>
           </aside>
-        </div>
+        </div>}
+        <section aria-labelledby="summary-title">
+          <h2 id="summary-title" className="text-2xl font-medium text-primary">Registro histórico confirmado</h2>
+          {!opening && <p role="status" className="mt-6 border border-border bg-white p-6 leading-relaxed text-text-muted">
+            No fue posible consultar sus saldos. Intente nuevamente más tarde.
+          </p>}
+          <dl className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <Metric label="Capital vigente" value={opening?.capital_vigente ?? null} description="Capital registrado al corte. Puede incluir intereses previamente capitalizados." />
+            <Metric label="Total ganados" value={opening?.intereses_ganados_totales ?? null} description="Total histórico de intereses ganados al corte confirmado." />
+            <Metric label="Neto" value={opening?.intereses_pendientes ?? null} description="Intereses no capitalizados que forman parte del saldo al corte." />
+            <Metric label="Capital más intereses netos" value={opening?.saldo_neto_apertura ?? null} description="Saldo confirmado, incluidos los ajustes históricos conciliados." />
+          </dl>
+        </section>
         <section className="mt-10 border border-border bg-white" aria-labelledby="detail-title">
           <div className="p-6 sm:p-8"><h2 id="detail-title" className="text-xl font-medium text-primary">Detalle del capital al corte</h2>
             <p className="mt-3 text-sm leading-relaxed text-text-muted">Lotes que componen su apertura histórica, ordenados por fecha original. Esa fecha no implica un nuevo cálculo de intereses anteriores al corte.</p>
@@ -141,6 +153,6 @@ export function ClientDashboard({ profile, opening, lots, breakdown, unavailable
           </div> : <p role="status" className="px-6 pb-8 text-sm text-text-muted sm:px-8">{lotsUnavailable ? "No fue posible consultar el detalle. Intente nuevamente más tarde." : "El detalle estará disponible cuando exista una apertura confirmada."}</p>}
         </section>
       </Container>
-    </section> : null}
+    </div> : null}
   </>;
 }
