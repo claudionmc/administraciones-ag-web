@@ -18,7 +18,7 @@ export type DailyBalanceData = {
 };
 
 const money = (value: string) => new Intl.NumberFormat("es-CL", {
-  style: "currency", currency: "CLP", maximumFractionDigits: 2,
+  style: "currency", currency: "CLP", maximumFractionDigits: 0,
 }).format(Number(value));
 const date = (value: string) => new Intl.DateTimeFormat("es-CL", {
   timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric",
