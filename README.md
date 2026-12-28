@@ -756,3 +756,141 @@ y se conserva el estado desconocido si falta un componente. Solo cuando hay
 intereses pagados mayores a cero se muestran debajo Pagados y Pendientes de pago.
 No requiere migración ni modifica saldos guardados. Verificar las reglas con
 `node --test tests/interest-summary.test.mjs`.
+
+## Generación local de estados de cuenta PDF
+
+`scripts/generate_statements.py` genera un PDF A4 de una página por cliente,
+con nombre `Nombres_Apellidos_AAAAMM.pdf`. El mes es un string `AAAAMM` y el
+corte se determina como el último día calendario, incluidos años bisiestos.
+Incluye todos los clientes registrados; `--active-only` limita a cuentas activas.
+No envía informes, no modifica Supabase ni guarda nuevos cierres.
+
+Requiere Python 3.10+ y Chrome/Chromium instalado. Usa solo la biblioteca estándar,
+sin backend ni dependencias nuevas de la web. Detecta Chrome en macOS y Windows,
+o acepta `--chrome /ruta/al/ejecutable` (también `CHROME_PATH`). La tipografía Inter
+puede suministrarse con `--font /ruta/Inter-Regular.ttf`; sin ella usa Arial local.
+No descarga fuentes ni recursos externos. El encabezado usa el mismo logo original y recorte de la web, definidos en
+`src/lib/brand-logo.json`. No extrae ni redibuja el logo de los PDF de referencia.
+
+Para leer todos los clientes, configure **solo en su terminal local** `SUPABASE_URL`
+y `SUPABASE_SECRET_KEY` o `SUPABASE_SERVICE_ROLE_KEY`, con acceso administrativo al
+proyecto. La clave pública del portal y la sesión de un cliente no permiten leer
+las otras cuentas. No ponga claves en argumentos, código, Git ni variables
+`NEXT_PUBLIC_*`. El script no carga `.env.local` automáticamente. Deben estar
+aplicadas las migraciones de tablas y columnas consultadas, incluida la de
+períodos documentados. La lectura usa GET y paginación con orden estable.
+
+```sh
+npm run reports:monthly -- 202611 --output /ruta/privada/informes/202611
+npm run reports:monthly -- 202701 --output /ruta/privada/informes/202701
+# También puede ejecutarse directamente con Python:
+python3 scripts/generate_statements.py 202611 --output /ruta/privada/informes/202611
+```
+
+Alternativa sin conexión: `--input /ruta/privada/exportacion.json`. El JSON es un
+objeto con arrays para `clientes`, `aperturas_clientes`, `lotes_apertura`,
+`desgloses_apertura`, `periodos_lotes_apertura`, `inversiones`,
+`movimientos_inversiones` y `valorizaciones_inversiones`. Los nombres de campos
+se documentan en `TABLES` al comienzo del script. Use los registros exportados,
+arrays vacíos para tablas sin filas e importes como strings decimales para
+preservar exactitud. No use un JSON parcial para simular una lectura completa.
+
+```sh
+python3 scripts/generate_statements.py 202611 \
+  --input /ruta/privada/exportacion.json --output /ruta/privada/informes/202611
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Reglas financieras y de salida:
+
+- Aperturas confirmadas: conserva capital, intereses y ajustes históricos;
+  suma intereses posteriores por lote, simples ACT/365, redondeados al peso
+  con Decimal y medios hacia arriba. Respeta `fecha_inicio_operacion` existente,
+  incluso las aperturas antiguas que comienzan el día siguiente al corte.
+  Aportes anteriores a la apertura no se suman nuevamente.
+- Una fecha posterior a la apertura se identifica como **proyección al corte**,
+  no como cierre contabilizado. No crea una certificación ni reconstruye retiros
+  que no estén registrados. La generación de meses futuros es una proyección
+  con los antecedentes disponibles en el momento de ejecutarla.
+- Bloquea movimientos posteriores a la apertura pendientes de conciliación,
+  capitalizaciones posteriores y cortes anteriores a la apertura. Sin apertura,
+  exige valorizaciones guardadas exactamente al corte para todas las inversiones.
+  No combina ambos modelos para el mismo saldo.
+- Muestra saldo del mes anterior cuando puede obtenerlo con esas mismas reglas;
+  de lo contrario indica Pendiente. No inventa USD ni disponibilidad de retiro.
+  Los pagos históricos ya incluidos no se descuentan otra vez. Los campos
+  desconocidos no equivalen a cero. El detalle documental puede diferir del
+  resumen por pagos, ajustes y redondeos, y se explica en el pie del informe.
+- Los datos y el destino deben estar fuera del repositorio. No sobrescribe PDFs.
+  Nombres que colisionan después de normalizar tildes y signos se rechazan para
+  evitar confundir titulares. Los archivos nuevos tienen permisos privados.
+- Ajusta moderadamente la escala y comprueba una página en el PDF de Chrome.
+  Si no cabe, registra un error sin recortar ni omitir filas. Un cliente sin
+  antecedentes suficientes queda en el registro de incidencias y los demás
+  continúan. El proceso devuelve código 1 si hubo cualquier incidencia.
+  Cada lote crea un `resultado_AAAAMM_*.json` privado con los resultados.
+
+Las consultas a tablas se realizan por separado: ejecute con las cargas
+administrativas detenidas o use una exportación de una misma transacción para
+asegurar un corte consistente. El generador presupone que la base/exportación
+contiene el historial completo; no puede detectar pagos o retiros externos aún
+no registrados. Revise los informes antes de distribuirlos.
+
+La plantilla presenta el saldo al corte como cifra principal, seguido del saldo
+anterior, capital e intereses pendientes. El detalle usa filas alternadas,
+fechas `DD/MM/AAAA` y cifras alineadas; las notas y el desglose se disponen en dos
+columnas. Reduce el espaciado en cuentas con más de 20 lotes y valida la página
+resultante antes de guardar. El diseño utiliza blanco, azul marino y grises,
+sin alterar las reglas financieras ni inferir información ausente.
+
+
+### Plantilla HTML e identidad compartida con la web
+
+La presentación se edita en `scripts/templates/monthly-statement.html` (HTML/CSS
+con variables `${...}`). Python incorpora los datos, Chrome imprime ese HTML y
+el generador verifica que el PDF tenga una página. No requiere iniciar Next.js.
+
+- **Logo:** `src/lib/brand-logo.json` es la configuración compartida por
+  `BrandLogo` y los informes: archivo dentro de `public`, dimensiones originales
+  y recortes de las versiones azul marino y blanca. Al reemplazar el recurso o
+  actualizar esa configuración, los siguientes informes incorporan el cambio.
+  Se conservan las proporciones del original. Los documentos ya emitidos no se
+  modifican automáticamente.
+- **Colores:** el informe lee las variables de color de `:root` en
+  `src/app/globals.css`, sin duplicar la paleta ni necesitar compilar Tailwind.
+- **Fuente:** use `--font /ruta/Inter.ttf` para incorporar Inter local al HTML y
+  PDF; sin ese recurso se usa Arial. No se descarga una fuente desde Internet.
+- **HTML autónomo:** `--keep-html` guarda un `.html` junto a cada PDF, con logo,
+  colores y fuente suministrada incorporados. Puede abrirse sin conexión para
+  revisión. Conserva los mismos permisos privados y bloqueo de sobrescritura.
+  No guarde estos HTML de clientes en `public` ni en el repositorio.
+
+```sh
+npm run reports:monthly -- 202611 --output /ruta/privada/informes/202611 --keep-html
+# O sin npm:
+python3 scripts/generate_statements.py 202611 --output /ruta/privada/informes/202611 --keep-html
+```
+
+## Retiros totales pendientes de pago
+
+Aplicar como postgres `supabase/migrations/202612280001_retiros_totales.sql`
+y actualizar el portal con el componente `DailyBalance`. El registro conserva
+los aportes y cierres históricos; deja el capital y saldo invertido en cero
+desde `fecha_saldo_cero`, congela los intereses al corte y expone separadamente
+el retiro pendiente de pago. El saldo invertido cero no acredita pago.
+
+Esta primera versión admite cuentas sin apertura confirmada ni capitalizaciones.
+El trigger concilia capital e intereses ACT/365 contra las inversiones reales,
+rechaza diferencias y bloquea cambios de inversiones de una cuenta retirada.
+Una cuenta retirada requiere revisión administrativa antes de recibir nuevos
+aportes. Solo se permite pasar de pendiente a pagado con fecha de pago; no se
+borran retiros. RLS permite al titular activo consultar únicamente su registro
+sin acceso al respaldo administrativo. La carga individual se mantiene fuera
+de Git. No usar el generador mensual existente para una cuenta retirada: aún
+no integra estos retiros y requiere adaptación antes de emitir nuevos informes.
+
+Verificación pendiente en este entorno: `npm run lint`, `npm run typecheck`,
+`npm run build` y `supabase/tests/retiros-totales.sql` junto con la suite SQL
+existente. No hay Node/npm, PostgreSQL ni `node_modules/next/dist/docs/`
+instalados; el ajuste visual no modifica APIs ni convenciones de Next.js.
+No se ha aplicado la migración remota ni desplegado el portal.

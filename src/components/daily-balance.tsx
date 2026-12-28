@@ -8,6 +8,10 @@ export type DailyBalanceData = {
   intereses_totales: string;
   saldo_estimado: string;
   desde_apertura: boolean;
+  retiro_total?: {
+    fecha_corte: string; fecha_saldo_cero: string; importe: string;
+    estado: "pendiente" | "pagado"; fecha_pago: string | null; pendiente_pago: string;
+  };
   lotes: {
     id: string; origen: string; fecha_origen: string; fecha_inicio: string;
     capital: string; tasa_anual: string; dias: number; interes: string;
@@ -35,7 +39,7 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
         <p className="mt-3 text-sm leading-relaxed text-text-muted">
           Cálculo al <time dateTime={balance.fecha}>{date(balance.fecha)}</time>, según la fecha de Chile. Importes en CLP.
         </p>
-        {!balance.lotes.length ? <p role="status" className="mt-6 border border-border bg-white p-6 text-text-muted">
+        {!balance.lotes.length && !balance.retiro_total ? <p role="status" className="mt-6 border border-border bg-white p-6 text-text-muted">
           Aún no hay capital con fecha de inicio igual o anterior a hoy.
         </p> : <>
           <dl className="mt-6 grid gap-4 md:grid-cols-3">
@@ -48,6 +52,13 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
               <dd className={`mt-4 break-words text-2xl font-medium tabular-nums ${color}`}>{money(value)}</dd>
             </div>)}
           </dl>
+          {balance.retiro_total ? <div role="status" className="mt-5 border border-border bg-white p-6 text-sm leading-relaxed text-text-muted">
+            <p className="font-medium text-primary">Retiro total {balance.retiro_total.estado === "pendiente" ? "pendiente de pago" : "pagado"}</p>
+            <p className="mt-2">Importe del retiro: {money(balance.retiro_total.importe)}. Intereses calculados hasta el {date(balance.retiro_total.fecha_corte)}.</p>
+            <p>Saldo invertido $0 desde el {date(balance.retiro_total.fecha_saldo_cero)}. No se generan intereses posteriores al corte.</p>
+            {balance.retiro_total.estado === "pendiente" && <p className="mt-2 font-medium text-primary">Pendiente de pago: {money(balance.retiro_total.pendiente_pago)}. El saldo invertido cero no acredita el pago del retiro.</p>}
+            {balance.retiro_total.fecha_pago && <p>Fecha de pago: {date(balance.retiro_total.fecha_pago)}.</p>}
+          </div> : <>
           <p className="mt-5 text-sm leading-relaxed text-text-muted">
             Interés simple ACT/365, sin capitalización automática. Se cuentan los días completos transcurridos desde el inicio de intereses hasta la fecha indicada; en la fecha de inicio corresponden cero días. Se redondea al peso por aporte sobre el acumulado, sin sumar redondeos diarios.
           </p>
@@ -73,6 +84,7 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
             </table>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-text-muted">Los días corresponden al período de intereses, que puede comenzar después de la fecha del aporte si hubo un reinicio. Los importes acumulados por lote conservan los redondeos del documento y pueden diferir del total del resumen. Un dato sin respaldo se muestra como información pendiente.</p>
+          </>}
         </>}
       </>}
     </Container>

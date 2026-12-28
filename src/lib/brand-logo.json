@@ -1,0 +1,9 @@
+{
+  "src": "/images/logo/brand-style-guide.png",
+  "width": 2115,
+  "height": 744,
+  "crops": {
+    "navy": { "x": 135, "y": 50, "width": 1450, "height": 265 },
+    "white": { "x": 145, "y": 425, "width": 1440, "height": 245 }
+  }
+}
