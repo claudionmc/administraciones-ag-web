@@ -51,7 +51,10 @@ do $$ begin
     update public.inversiones set capital=1 where cliente_id='00000000-0000-0000-0000-000000000071';
     raise exception 'FAIL: source history changed';
   exception when raise_exception then
-    if sqlerrm not like 'Cuenta retirada:%' then raise; end if;
+    -- The original immutable-investment trigger may run before the account guard.
+    if sqlerrm not like 'Cuenta retirada:%'
+      and sqlerrm <> 'Las inversiones son inmutables en esta fase; revisar correcciones administrativamente'
+      then raise; end if;
   end;
 end $$;
 update public.retiros_totales set estado='pagado',

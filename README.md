@@ -1,5 +1,31 @@
 # Administraciones AG SpA
 
+## Retiros parciales pagados contra capital de apertura
+
+Aplicar como postgres `supabase/migrations/202612280002_retiros_capital_apertura.sql`
+después de las migraciones anteriores. Conserva la apertura confirmada y registra
+pagos inmutables por referencia única. Los retiros se asignan FIFO por fecha de
+origen y orden del lote, reducen capital desde la fecha de pago y conservan los
+intereses ya ganados. El cálculo integra capital por días ACT/365 y redondea
+una sola vez por lote; los lotes agotados conservan sus intereses anteriores.
+El portal muestra cada pago y el total retirado desde el corte, separado de los
+intereses históricos. No representa solicitudes pendientes ni pagos de intereses.
+
+Esta versión admite aperturas sin aportes ni capitalizaciones posteriores.
+Bloquea sobregiros, pagos futuros, cambios de fuente y modificaciones de retiros.
+RLS limita la lectura al titular activo y oculta el respaldo administrativo.
+Las cargas personales deben permanecer fuera de Git y comprobar identidad,
+documento original, apertura previa y referencias para evitar duplicaciones.
+No sobrescribir aperturas existentes que difieran de la fuente.
+
+El generador mensual exige ahora `retiros_capital_apertura` en las exportaciones
+y en Supabase; ante pagos hasta el corte bloquea el PDF para evitar emitir saldos
+que omitan retiros. Mantiene disponibles los informes anteriores a esos pagos.
+Verificar con `npm run lint`, `npm run typecheck`, `npm run build`,
+`python3 -m unittest discover -s tests -p 'test_*.py'` y la suite SQL, incluido
+`supabase/tests/retiros-capital-apertura.sql`. Aplicar la carga administrativa
+y publicar el portal son pasos separados; no se ejecutan automáticamente.
+
 ## Detalle acumulado de aportes
 
 Aplicar como postgres `supabase/migrations/202611010003_detalle_acumulado.sql`

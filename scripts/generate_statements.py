@@ -32,6 +32,7 @@ TABLES = {
     'inversiones': 'id,cliente_id,fecha_inicio,capital,tasa_anual,origen',
     'movimientos_inversiones': 'id,cliente_id,fecha,importe,inversion_origen_id,inversion_destino_id',
     'valorizaciones_inversiones': 'id,cliente_id,inversion_id,fecha_corte,capital,tasa_anual,dias,interes_acumulado,interes_capitalizado,interes_pendiente,total,intereses_pagados_al_reinicio,intereses_ganados_historicos',
+    'retiros_capital_apertura': 'id,apertura_id,cliente_id,fecha_pago,importe',
 }
 MONTHS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
 
@@ -110,6 +111,10 @@ def fetch_tables() -> dict:
 
 def report_for(data: dict, client: dict, cutoff: date) -> dict:
     own = lambda table: [r for r in data[table] if r.get('cliente_id') == client['id']]
+    # Fail closed until the PDF layout and calculations support paid withdrawals.
+    # Require the table in offline exports too: omission cannot mean no payments.
+    if any(date.fromisoformat(r['fecha_pago']) <= cutoff for r in own('retiros_capital_apertura')):
+        raise ValueError('Retiros de capital pagados: el informe mensual requiere conciliación; consulte el portal')
     openings = [r for r in own('aperturas_clientes') if r['confirmada']]
     if len(openings) > 1:
         raise ValueError('Más de una apertura confirmada')

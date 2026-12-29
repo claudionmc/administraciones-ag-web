@@ -23,6 +23,18 @@ def fixture():
 
 
 class StatementTests(unittest.TestCase):
+    def test_paid_principal_withdrawal_blocks_inaccurate_pdf(self):
+        d = fixture()
+        d['retiros_capital_apertura'] = [dict(cliente_id='c1', fecha_pago='2026-10-16', importe='500000')]
+        with self.assertRaisesRegex(ValueError, 'Retiros de capital pagados'):
+            m.report_for(d, d['clientes'][0], date(2026, 11, 30))
+        self.assertEqual(m.report_for(d, d['clientes'][0], date(2026, 9, 30))['capital'], Decimal('1000000'))
+
+    def test_other_clients_withdrawals_do_not_block_pdf(self):
+        d = fixture()
+        d['retiros_capital_apertura'] = [dict(cliente_id='other', fecha_pago='2026-10-16', importe='500000')]
+        self.assertEqual(m.report_for(d, d['clientes'][0], date(2026, 11, 30))['capital'], Decimal('1000000'))
+
     def test_mismatched_opening_capital_blocks(self):
         d = fixture()
         d['lotes_apertura'][0]['capital_vigente'] = '999999'

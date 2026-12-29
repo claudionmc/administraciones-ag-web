@@ -8,6 +8,8 @@ export type DailyBalanceData = {
   intereses_totales: string;
   saldo_estimado: string;
   desde_apertura: boolean;
+  retiros_capital_pagados?: string;
+  retiros_capital?: { id: string; fecha_pago: string; importe: string }[];
   retiro_total?: {
     fecha_corte: string; fecha_saldo_cero: string; importe: string;
     estado: "pendiente" | "pagado"; fecha_pago: string | null; pendiente_pago: string;
@@ -52,6 +54,22 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
               <dd className={`mt-4 break-words text-2xl font-medium tabular-nums ${color}`}>{money(value)}</dd>
             </div>)}
           </dl>
+          {balance.retiros_capital?.length ? <section className="mt-5 border border-border bg-white p-6 sm:p-8" aria-labelledby="withdrawals-title">
+            <h3 id="withdrawals-title" className="text-lg font-medium text-primary">Retiros de capital pagados</h3>
+            <p className="mt-3 text-sm leading-relaxed text-text-muted">
+              Los retiros reducen el capital desde su fecha de pago. Los intereses ganados previamente se conservan y se muestran por separado.
+            </p>
+            <dl className="mt-5 divide-y divide-border text-sm">
+              {balance.retiros_capital.map(withdrawal => <div key={withdrawal.id} className="flex flex-wrap justify-between gap-3 py-3">
+                <dt>Pagado el <time dateTime={withdrawal.fecha_pago}>{date(withdrawal.fecha_pago)}</time></dt>
+                <dd className="tabular-nums text-primary">{money(withdrawal.importe)}</dd>
+              </div>)}
+              {balance.retiros_capital_pagados !== undefined && <div className="flex flex-wrap justify-between gap-3 py-4 font-medium text-primary">
+                <dt>Total retirado desde el corte histórico</dt>
+                <dd className="tabular-nums">{money(balance.retiros_capital_pagados)}</dd>
+              </div>}
+            </dl>
+          </section> : null}
           {balance.retiro_total ? <div role="status" className="mt-5 border border-border bg-white p-6 text-sm leading-relaxed text-text-muted">
             <p className="font-medium text-primary">Retiro total {balance.retiro_total.estado === "pendiente" ? "pendiente de pago" : "pagado"}</p>
             <p className="mt-2">Importe del retiro: {money(balance.retiro_total.importe)}. Intereses calculados hasta el {date(balance.retiro_total.fecha_corte)}.</p>
@@ -60,7 +78,7 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
             {balance.retiro_total.fecha_pago && <p>Fecha de pago: {date(balance.retiro_total.fecha_pago)}.</p>}
           </div> : <>
           <p className="mt-5 text-sm leading-relaxed text-text-muted">
-            Interés simple ACT/365, sin capitalización automática. Se cuentan los días completos transcurridos desde el inicio de intereses hasta la fecha indicada; en la fecha de inicio corresponden cero días. Se redondea al peso por aporte sobre el acumulado, sin sumar redondeos diarios.
+            Interés simple ACT/365, sin capitalización automática. Se cuentan los días completos transcurridos desde el inicio de intereses hasta la fecha indicada; en la fecha de inicio corresponden cero días. Se redondea al peso por aporte sobre el acumulado, sin sumar redondeos diarios. {balance.retiros_capital?.length ? "Los retiros se asignan a los lotes más antiguos primero; cada importe retirado deja de generar intereses desde su fecha de pago." : null}
           </p>
           <div className="mt-8 overflow-x-auto border border-border bg-white p-1" tabIndex={0} role="region" aria-label="Aportes e intereses: tabla desplazable">
             <table className="w-full min-w-[700px] text-left text-sm">
