@@ -46,12 +46,12 @@ export function DailyBalance({ balance }: { balance: DailyBalanceData | null }) 
         </p> : <>
           <dl className="mt-6 grid gap-4 md:grid-cols-3">
             {[
-              ["Capital registrado", balance.capital, "text-primary"],
-              ["Saldo estimado al día", balance.saldo_estimado, "text-primary"],
-              ["Intereses ganados acumulados", balance.intereses_totales, "text-text"],
+              ["Saldo estimado al día", balance.saldo_estimado, "text-primary font-semibold"],
+              ["Capital registrado", balance.capital, "text-primary font-medium"],
+              ["Intereses ganados acumulados", balance.intereses_totales, "text-text font-medium"],
             ].map(([label, value, color]) => <div key={label} className="min-w-0 border border-border bg-white p-6 sm:p-8">
               <dt className="text-sm text-text-muted">{label}</dt>
-              <dd className={`mt-4 break-words text-2xl font-medium tabular-nums ${color}`}>{money(value)}</dd>
+              <dd className={`mt-4 break-words text-2xl tabular-nums ${color}`}>{money(value)}</dd>
             </div>)}
           </dl>
           {balance.retiros_capital?.length ? <section className="mt-5 border border-border bg-white p-6 sm:p-8" aria-labelledby="withdrawals-title">

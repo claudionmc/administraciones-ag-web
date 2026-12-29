@@ -1,5 +1,10 @@
 # Administraciones AG SpA
 
+En el resumen diario del portal, el saldo estimado se presenta primero (a la
+izquierda en escritorio y arriba en móvil), con peso tipográfico 600 para
+destacar el saldo restante. El capital registrado ocupa la tarjeta central,
+seguido de los intereses acumulados. Este orden no modifica los cálculos.
+
 ## Retiros parciales pagados contra capital de apertura
 
 Aplicar como postgres `supabase/migrations/202612280002_retiros_capital_apertura.sql`
