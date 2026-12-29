@@ -1,5 +1,21 @@
 # Administraciones AG SpA
 
+## Tipografía y compilación local
+
+Inter se incluye en `src/app/fonts/InterVariable.woff2` y se carga con
+`next/font/local`: no requiere descargar Google Fonts durante el build ni
+conectarse a Google para servir la tipografía. Se conserva `--font-inter` y
+los pesos de diseño 400, 500 y 600. La licencia SIL OFL está en
+`src/app/fonts/OFL.txt`. Fuente original:
+https://github.com/rsms/inter/tree/master/docs/font-files (InterVariable.woff2).
+
+Use Node.js oficial 24 (`node --version`) y npm; el Node integrado en VS Code
+puede rechazar el compilador nativo SWC por las restricciones de firma de macOS.
+Ejecute `npm ci`, `npm run lint`, `npm run typecheck` y `npm run build`.
+El comando de build utiliza Webpack, incluido en Next.js, para evitar el fallo
+de Turbopack al procesar CSS en este entorno. No añade dependencias y mantiene
+Turbopack para desarrollo. Lint, TypeScript y build de producción verificados.
+
 En el resumen diario del portal, el saldo estimado se presenta primero (a la
 izquierda en escritorio y arriba en móvil), con peso tipográfico 600 para
 destacar el saldo restante. El capital registrado ocupa la tarjeta central,
